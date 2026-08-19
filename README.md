@@ -24,7 +24,7 @@ Features
 - 25+ integrations with third-party services, webhooks, and a REST API.
 - Works with mobile apps that support the Fever or Google Reader API.
 - Authentication with passwords, passkeys, OAuth2, OpenID Connect, or a reverse proxy.
-- Single Go binary. Only PostgreSQL is required.
+- Single Go binary. PostgreSQL or SQLite is required.
 - Available in 24 languages.
 
 See the [full list of features](https://miniflux.app/features.html).

@@ -151,7 +151,7 @@ func (s *Storage) WebAuthnSaveLogin(handle []byte, credential *webauthn.Credenti
 	// OR so a concurrent login with the same passkey can't clear the flag.
 	query := `
 		UPDATE webauthn_credentials
-		SET last_seen_on = NOW(),
+		SET last_seen_on = CURRENT_TIMESTAMP,
 			sign_count = $1,
 			clone_warning = webauthn_credentials.clone_warning OR $2,
 			backup_eligible = $3,

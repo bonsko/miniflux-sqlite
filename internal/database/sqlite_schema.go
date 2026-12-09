@@ -18,7 +18,16 @@ const sqliteInitialSchemaVersion = 1
 // Add SQLite-only migrations here after the initial schema snapshot. Each
 // migration increments the SQLite schema version independently of PostgreSQL's
 // historic migration sequence.
-var sqliteMigrations = [...]func(tx *sql.Tx) error{}
+var sqliteMigrations = [...]func(tx *sql.Tx) error{
+	// feeds.gotify_enabled and feeds.gotify_token, per-feed Gotify routing.
+	func(tx *sql.Tx) (err error) {
+		if _, err = tx.Exec(`ALTER TABLE feeds ADD COLUMN gotify_enabled INTEGER NOT NULL DEFAULT 0`); err != nil {
+			return err
+		}
+		_, err = tx.Exec(`ALTER TABLE feeds ADD COLUMN gotify_token TEXT NOT NULL DEFAULT ''`)
+		return err
+	},
+}
 
 func sqliteSchemaVersion() int {
 	return sqliteInitialSchemaVersion + len(sqliteMigrations)
@@ -112,6 +121,8 @@ var sqliteSchema = []string{
 		proxy_url TEXT NOT NULL DEFAULT '',
 		ignore_entry_updates INTEGER NOT NULL DEFAULT 0,
 		language TEXT NOT NULL DEFAULT '',
+		gotify_enabled INTEGER NOT NULL DEFAULT 0,
+		gotify_token TEXT NOT NULL DEFAULT '',
 		UNIQUE (user_id, feed_url)
 	)`,
 	`CREATE TABLE entries (

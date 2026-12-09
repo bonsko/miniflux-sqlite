@@ -107,3 +107,46 @@ func TestNormalizeSQLiteDSN(t *testing.T) {
 		t.Errorf("_time_integer_format = %q, want empty", got)
 	}
 }
+
+func TestSQLiteMigrationAddsGotifyFeedColumns(t *testing.T) {
+	databaseURL := "sqlite://" + filepath.ToSlash(filepath.Join(t.TempDir(), "miniflux.db"))
+	db, err := NewConnectionPool(databaseURL, 0, 20, time.Minute)
+	if err != nil {
+		t.Fatalf("NewConnectionPool() error = %v", err)
+	}
+	defer db.Close()
+	if err := Migrate(db); err != nil {
+		t.Fatalf("Migrate() error = %v", err)
+	}
+
+	// Roll the database back to the v1 schema to replay the migration.
+	for _, statement := range []string{
+		`ALTER TABLE feeds DROP COLUMN gotify_enabled`,
+		`ALTER TABLE feeds DROP COLUMN gotify_token`,
+		`UPDATE schema_version SET version = 1`,
+	} {
+		if _, err := db.Exec(statement); err != nil {
+			t.Fatalf("rollback statement %q: %v", statement, err)
+		}
+	}
+
+	if err := Migrate(db); err != nil {
+		t.Fatalf("Migrate() on a v1 database error = %v", err)
+	}
+
+	var columns int
+	if err := db.QueryRow(`SELECT count(*) FROM pragma_table_info('feeds') WHERE name IN ('gotify_enabled', 'gotify_token')`).Scan(&columns); err != nil {
+		t.Fatalf("pragma_table_info error = %v", err)
+	}
+	if columns != 2 {
+		t.Errorf("feeds has %d of the gotify columns, want 2", columns)
+	}
+
+	var version int
+	if err := db.QueryRow(`SELECT version FROM schema_version`).Scan(&version); err != nil {
+		t.Fatalf("schema version query error = %v", err)
+	}
+	if version != sqliteSchemaVersion() {
+		t.Errorf("schema version = %d, want %d", version, sqliteSchemaVersion())
+	}
+}

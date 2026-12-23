@@ -98,6 +98,14 @@ func TestSQLiteStorageEntries(t *testing.T) {
 		t.Fatal("InsertEntryForFeed() created = false, want true")
 	}
 
+	shareCode, created, err := store.EntryShareCode(user.ID, entry.ID)
+	if err != nil || !created || shareCode == "" {
+		t.Fatalf("EntryShareCode() = %q, %t, %v; want a new share code and nil error", shareCode, created, err)
+	}
+	if err := store.UnshareEntry(user.ID, entry.ID); err != nil {
+		t.Fatalf("UnshareEntry() error = %v", err)
+	}
+
 	secondEntry := model.NewEntry()
 	secondEntry.Hash = "entry-2"
 	secondEntry.Title = "PostgreSQL search entry"

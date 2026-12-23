@@ -214,7 +214,6 @@ func (s *Storage) updateEntry(tx *sql.Tx, entry *model.Entry) error {
 	return s.updateEnclosures(tx, entry)
 }
 
-
 // entryExists checks if an entry already exists based on its hash when refreshing a feed.
 func (s *Storage) entryExists(tx *sql.Tx, entry *model.Entry) (bool, error) {
 	var result bool
@@ -798,7 +797,7 @@ func (s *Storage) EntryShareCode(userID int64, entryID int64) (shareCode string,
 			entries
 		SET
 			share_code = CASE WHEN share_code = '' THEN $1 ELSE share_code END,
-			changed_at = CASE WHEN share_code = '' THEN now() ELSE changed_at END
+			changed_at = CASE WHEN share_code = '' THEN $4 ELSE changed_at END
 		WHERE
 			user_id=$2 AND
 			id=$3
@@ -806,7 +805,7 @@ func (s *Storage) EntryShareCode(userID int64, entryID int64) (shareCode string,
 			share_code
 	`
 	newShareCode := crypto.GenerateRandomStringHex(20)
-	err = s.db.QueryRow(query, newShareCode, userID, entryID).Scan(&shareCode)
+	err = s.db.QueryRow(query, newShareCode, userID, entryID, time.Now().UTC()).Scan(&shareCode)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = ErrEntryNotFound
 		return
@@ -826,12 +825,12 @@ func (s *Storage) UnshareEntry(userID int64, entryID int64) (err error) {
 			entries
 		SET
 			share_code = '',
-			changed_at = CASE WHEN share_code <> '' THEN now() ELSE changed_at END
+			changed_at = CASE WHEN share_code <> '' THEN $3 ELSE changed_at END
 		WHERE
 			user_id=$1 AND
 			id=$2
 	`
-	result, err := s.db.Exec(query, userID, entryID)
+	result, err := s.db.Exec(query, userID, entryID, time.Now().UTC())
 	if err != nil {
 		err = fmt.Errorf(`store: unable to remove share code for entry #%d: %v`, entryID, err)
 		return

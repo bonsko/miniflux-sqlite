@@ -272,7 +272,7 @@ func (s *Storage) RemoveAndReplaceCategoriesByName(userid int64, titles []string
 	var count int
 	query := "SELECT count(*) FROM categories WHERE user_id = $1 AND title NOT IN (" + titleList + ")"
 	if err := tx.QueryRow(query, args...).Scan(&count); err != nil {
-		return errors.New("store: unable to retrieve category count")
+		return fmt.Errorf("store: unable to retrieve category count: %v", err)
 	}
 	if count < 1 {
 		return ErrLastCategory
@@ -297,5 +297,9 @@ func (s *Storage) RemoveAndReplaceCategoriesByName(userid int64, titles []string
 	if _, err := tx.Exec(query, args...); err != nil {
 		return fmt.Errorf("store: unable to delete categories: %v", err)
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("store: unable to commit transaction: %v", err)
+	}
+
+	return nil
 }

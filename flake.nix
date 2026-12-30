@@ -29,7 +29,7 @@
 
             src = self;
 
-            vendorHash = "sha256-20Yv9jnvF+bba4YGuGBbF+1UU7KcgaZw6Ag9BRJbP5s=";
+            vendorHash = "sha256-41WuA+o9/JE+nSau2OWMCPta3G9WVe1WL2e4+4Efw4o=";
 
             nativeBuildInputs = [ pkgs.installShellFiles ];
 
